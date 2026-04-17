@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Apostas Numéricas | Rocker AC</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-color: #1a237e;
+            --secondary-color: #311b92;
+            --accent-color: #7b1fa2;
+            --success-color: #2e7d32;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        
+        body {
+            background: /*linear-gradient(rgba(26, 35, 126, 0.85), rgba(49, 27, 146, 0.85)), */
+                        url('image.png') no-repeat center center fixed;
+            background-size: cover;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            scroll-behavior: smooth;
+        }
+        
+        .container {
+            max-width: 1200px; width: 100%;
+            display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px;
+            background-color: rgba(255, 255, 255, 0.98);
+            border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+            overflow: hidden; position: relative;
+        }
+        
+        @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+        
+        .header {
+            grid-column: 1 / -1;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            color: white; padding: 20px 30px;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+
+        .header-brand { display: flex; align-items: center; gap: 15px; }
+        .header-brand img { max-height: 55px; border-radius: 5px; }
+        
+        .form-section, .results-section { padding: 25px; }
+        
+        .section-title {
+            font-size: 1.3rem; color: var(--primary-color);
+            margin-bottom: 15px; border-bottom: 2px solid #eee; padding-bottom: 8px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9rem; }
+        
+        .input-field, select {
+            width: 100%; padding: 10px; border: 2px solid #ddd;
+            border-radius: 8px; font-size: 1rem;
+        }
+
+        .numbers-container {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+            gap: 6px; max-height: 220px; overflow-y: auto; padding: 12px;
+            border: 2px solid #eee; background: #fdfdfd; border-radius: 8px;
+        }
+
+        .number-checkbox { display: none; }
+        .number-label {
+            display: flex; justify-content: center; align-items: center;
+            height: 40px; background: #eee; border-radius: 50%;
+            cursor: pointer; font-weight: bold; font-size: 0.85rem; transition: 0.2s;
+        }
+
+        .number-checkbox:checked + .number-label {
+            background: var(--accent-color); color: white; transform: scale(1.05);
+        }
+
+        .info-box {
+            background: #e8eaf6; padding: 12px; border-radius: 8px;
+            font-size: 0.85rem; margin-bottom: 15px; border-left: 4px solid var(--primary-color);
+        }
+
+        .btn {
+            padding: 14px; border: none; border-radius: 8px;
+            font-weight: 600; cursor: pointer; display: flex;
+            align-items: center; justify-content: center; gap: 8px; transition: 0.3s;
+        }
+        .btn-primary { background: var(--success-color); color: white; width: 100%; }
+        .btn-primary:hover { filter: brightness(1.1); transform: translateY(-2px); }
+
+        .results-container {
+            background: #fff; border-radius: 10px; min-height: 500px;
+            padding: 15px; border: 1px solid #ddd;
+        }
+        
+        .result-item {
+            padding: 12px; border-bottom: 1px solid #eee;
+            display: flex; align-items: center; gap: 8px;
+        }
+        
+        .ball {
+            width: 34px; height: 34px; background: var(--primary-color);
+            color: white; border-radius: 50%; display: flex;
+            align-items: center; justify-content: center; font-size: 0.85rem; font-weight: bold;
+        }
+
+        /* BOTÃO VOLTAR AO TOPO */
+        #backToTop {
+            position: fixed; bottom: 30px; right: 100px;
+            width: 50px; height: 50px; background: var(--primary-color);
+            color: white; border-radius: 50%; display: none;
+            align-items: center; justify-content: center; cursor: pointer; z-index: 99;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3); border: none;
+        }
+        #backToTop:hover { background: var(--accent-color); transform: translateY(-3px); }
+
+        /* CHATBOT */
+        .chat-widget { position: fixed; bottom: 30px; right: 30px; z-index: 1000; }
+        .chat-button {
+            width: 60px; height: 60px; background: white; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            border: 2px solid var(--primary-color);
+        }
+        .chat-button img { width: 85%; border-radius: 50%; }
+        .chat-window {
+            position: absolute; bottom: 80px; right: 0; width: 320px;
+            background: white; border-radius: 15px; display: none;
+            flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            border: 1px solid #eee; overflow: hidden;
+        }
+        .chat-header { background: var(--primary-color); color: white; padding: 15px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+        .chat-body { padding: 20px; font-size: 0.88rem; line-height: 1.6; max-height: 400px; overflow-y: auto; color: #444; }
+
+        @media print { .form-section, .chat-widget, #backToTop, .header .btn { display: none !important; } }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="top">
+        <header class="header">
+            <div class="header-brand">
+                <img src="logo_rocker_ac.png" alt="Logo">
+                <div>
+                    <h1 style="font-size:1.5rem;">Rocker AC</h1>
+                    <p style="font-size:0.8rem; opacity:0.9;">Algoritmo Original Recuperado</p>
+                </div>
+            </div>
+            <button class="btn" style="background:rgba(255,255,255,0.2); color:white;" onclick="window.print()">
+                <i class="fas fa-print"></i> Imprimir
+            </button>
+        </header>
+
+        <div class="form-section">
+            <h2 class="section-title"><i class="fas fa-cog"></i> Painel de Controlo</h2>
+            
+            <div class="form-group">
+                <label>Preset do Jogo</label>
+                <select id="jogoPreset" onchange="aplicarPreset()">
+                    <option value="totoloto">Totoloto (5/49)</option>
+                    <option value="euromilhoes">Euromilhões (5/50)</option>
+                    <option value="eurodreams">EuroDreams (6/40)</option>
+                    <option value="personalizado">Personalizado</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="customRangeGroup" style="display:none;">
+                <label>Limite Máximo</label>
+                <input type="number" id="maxRange" class="input-field" value="49" oninput="renderGrid()">
+            </div>
+
+            <div class="form-group">
+                <label>Números por Aposta</label>
+                <input type="number" id="nPorAposta" class="input-field" value="6" oninput="atualizarEstatisticas()">
+            </div>
+
+            <div class="form-group">
+                <label>Escolha os Números Disponíveis:</label>
+                <div class="numbers-container" id="gridNumeros"></div>
+            </div>
+
+            <div id="estatisticas" class="info-box">Calculando...</div>
+
+            <div class="form-group">
+                <label>Nº de Apostas a Gerar</label>
+                <input type="number" id="qtdDesejada" class="input-field" value="5">
+            </div>
+
+            <div class="form-group" style="display:flex; gap:10px;">
+                <div style="flex:1"><label>Data Seed</label><input type="date" id="dateSeed" class="input-field"></div>
+                <div style="flex:1"><label>Hora Seed</label><input type="time" id="timeSeed" class="input-field"></div>
+            </div>
+
+            <button class="btn btn-primary" onclick="gerarApostas()">
+                <i class="fas fa-play"></i> GERAR CHAVES ÚNICAS
+            </button>
+        </div>
+
+        <div class="results-section">
+            <h2 class="section-title"><i class="fas fa-star"></i> Resultados</h2>
+            <div class="results-container" id="displayResultados">
+                <p style="text-align:center; color:#999; margin-top:100px;">Configure e gere as suas apostas.</p>
+            </div>
+        </div>
+    </div>
+
+    <button id="backToTop" onclick="scrollToTop()">
+        <i class="fas fa-chevron-up"></i>
+    </button>
+
+    <div class="chat-widget">
+        <div class="chat-window" id="chatWindow">
+            <div class="chat-header"><span>Assistente Rocker AC</span><i class="fas fa-times" onclick="toggleChat()" style="cursor:pointer"></i></div>
+            <div class="chat-body">
+                <strong>Informações do Site:</strong><br>
+                O sistema utiliza os seus números base para calcular todas as combinações possíveis. <br><br>
+                - <strong>Unicidade:</strong> O algoritmo garante que as chaves não se repetem.<br>
+                - <strong>Estatísticas:</strong> O painel indica quantas combinações únicas existem para a sua seleção atual.<br>
+                - <strong>Segurança:</strong> A semente (data/hora) permite replicar resultados se desejar.
+            </div>
+        </div>
+        <div class="chat-button" onclick="toggleChat()">
+            <img src="logo_rocker_ac.png" alt="Chat">
+        </div>
+    </div>
+
+    <script>
+        /* 1. MODELO E ALGORITMOS (ORIGINAL) */
+        const PRESETS = {
+            totoloto: { max: 49, n: 5 },
+            euromilhoes: { max: 50, n: 5 },
+            eurodreams: { max: 40, n: 6 }
+        };
+
+        function nCr(n, r) {
+            if (r > n) return 0;
+            if (r === 0 || r === n) return 1;
+            if (r > n / 2) r = n - r;
+            let res = 1;
+            for (let i = 1; i <= r; i++) {
+                res = res * (n - i + 1) / i;
+            }
+            return Math.round(res);
+        }
+
+        function gerarHash(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                hash = (hash << 5) - hash + str.charCodeAt(i);
+                hash |= 0;
+            }
+            return hash;
+        }
+
+        /* 2. CONTROLADOR DE INTERFACE */
+        function aplicarPreset() {
+            const val = document.getElementById('jogoPreset').value;
+            const custom = document.getElementById('customRangeGroup');
+            if (val === 'personalizado') {
+                custom.style.display = 'block';
+            } else {
+                custom.style.display = 'none';
+                document.getElementById('maxRange').value = PRESETS[val].max;
+                document.getElementById('nPorAposta').value = PRESETS[val].n;
+                renderGrid();
+            }
+        }
+
+        function renderGrid() {
+            const max = parseInt(document.getElementById('maxRange').value) || 49;
+            const grid = document.getElementById('gridNumeros');
+            grid.innerHTML = '';
+            for(let i=1; i<=max; i++) {
+                grid.innerHTML += `<input type="checkbox" id="n${i}" class="number-checkbox" value="${i}" onchange="atualizarEstatisticas()">
+                                   <label for="n${i}" class="number-label">${i}</label>`;
+            }
+            atualizarEstatisticas();
+        }
+
+        function atualizarEstatisticas() {
+            const selecionados = document.querySelectorAll('.number-checkbox:checked').length;
+            const k = parseInt(document.getElementById('nPorAposta').value) || 0;
+            const maxPosso = nCr(selecionados, k);
+            document.getElementById('estatisticas').innerHTML = `
+                Selecionados: <strong>${selecionados}</strong><br>
+                Máximo de chaves únicas: <strong>${maxPosso.toLocaleString()}</strong>
+            `;
+            return { selecionados, k, maxPosso };
+        }
+
+        /* 3. LÓGICA DE GERAÇÃO */
+        function gerarApostas() {
+            const stats = atualizarEstatisticas();
+            let qtd = parseInt(document.getElementById('qtdDesejada').value) || 0;
+
+            if (stats.selecionados < stats.k) {
+                alert(`Erro: Selecione pelo menos ${stats.k} números.`);
+                return;
+            }
+
+            if (qtd > stats.maxPosso) {
+                qtd = stats.maxPosso;
+                document.getElementById('qtdDesejada').value = qtd;
+            }
+
+            const seedVal = gerarHash(document.getElementById('dateSeed').value + document.getElementById('timeSeed').value);
+            let currentSeed = seedVal;
+
+            const random = () => {
+                let t = currentSeed += 0x6D2B79F5;
+                t = Math.imul(t ^ t >>> 15, t | 1);
+                t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+                return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            };
+
+            const pool = Array.from(document.querySelectorAll('.number-checkbox:checked')).map(cb => parseInt(cb.value));
+            const chavesUnicas = new Set();
+            const listaFinal = [];
+
+            while (chavesUnicas.size < qtd) {
+                let apostaTemp = [...pool];
+                // Shuffle Fisher-Yates
+                for (let i = apostaTemp.length - 1; i > 0; i--) {
+                    const j = Math.floor(random() * (i + 1));
+                    [apostaTemp[i], apostaTemp[j]] = [apostaTemp[j], apostaTemp[i]];
+                }
+                let aposta = apostaTemp.slice(0, stats.k).sort((a,b) => a-b);
+                let key = aposta.join('-');
+                if (!chavesUnicas.has(key)) {
+                    chavesUnicas.add(key);
+                    listaFinal.push(aposta);
+                }
+            }
+
+            exibirResultados(listaFinal);
+        }
+
+        function exibirResultados(lista) {
+            const container = document.getElementById('displayResultados');
+            container.innerHTML = lista.map((ap, i) => `
+                <div class="result-item">
+                    <span style="font-weight:700; color:#ccc; width:30px;">${i+1}</span>
+                    ${ap.map(n => `<div class="ball">${n}</div>`).join('')}
+                </div>
+            `).join('');
+        }
+
+        /* 4. UTILITÁRIOS DE UI (BOTÃO E CHAT) */
+        function toggleChat() {
+            const win = document.getElementById('chatWindow');
+            win.style.display = (win.style.display === 'flex') ? 'none' : 'flex';
+        }
+
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        window.onscroll = function() {
+            const btn = document.getElementById("backToTop");
+            if (document.body.scrollTop > 300 || document.documentElement.scrollTop > 300) {
+                btn.style.display = "flex";
+            } else {
+                btn.style.display = "none";
+            }
+        };
+
+        window.onload = () => {
+            const agora = new Date();
+            document.getElementById('dateSeed').value = agora.toISOString().split('T')[0];
+            document.getElementById('timeSeed').value = agora.getHours().toString().padStart(2, '0') + ":" + agora.getMinutes().toString().padStart(2, '0');
+            renderGrid();
+        };
+    </script>
+</body>
+</html>
